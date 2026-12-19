@@ -463,7 +463,7 @@ function buildBudget(apiKey) {
 // literal `undefined` (not a string), and made
 // `crypto.createHash('sha256').update(undefined)` throw an opaque
 // TypeError — an Express 500 for what is plainly a bad request.
-router.post('/', orderCreateLimiter, validateCreateOrder, async (req, res) => {
+router.post('/', orderCreateLimiter, validateCreateOrder, asyncHandler(async (req, res, next) => {
   // Idempotency-Key handling — hardening from the adversarial audit:
   //
   // F2: express parses repeated headers into an array. The previous
@@ -501,10 +501,7 @@ router.post('/', orderCreateLimiter, validateCreateOrder, async (req, res) => {
     : null;
 
   if (isFrozen()) {
-    return res.status(503).json({
-      error: 'service_temporarily_unavailable',
-      message: 'Card fulfillment is temporarily suspended. Please try again later.',
-    });
+    throw new AppError(503, 'service_temporarily_unavailable', 'Card fulfillment is temporarily suspended. Please try again later.');
   }
 
   // Shape, range, and size are already guaranteed by validateCreateOrder.
@@ -829,9 +826,9 @@ router.post('/', orderCreateLimiter, validateCreateOrder, async (req, res) => {
       return res.status(txnResult.status).json(txnResult.body);
     default:
       // Exhaustiveness check — should never hit.
-      return res.status(500).json({ error: 'internal_error' });
+      throw new AppError(500, 'internal_error');
   }
-});
+}));
 
 // GET /orders — list agent's own orders.
 // Audit A-19: supports `since_created_at` / `since_updated_at` ISO-8601
@@ -1516,10 +1513,10 @@ module.exports.policyCheck = policyCheck;
 module.exports.openSSEStreamCount = openSSEStreamCount;
 module.exports.tryAcquireStreamSlot = tryAcquireStreamSlot;
 module.exports.releaseStreamSlot = releaseStreamSlot;
-// Exported so app.js can reuse the same per-key bucket on the small
-// read endpoints it still owns (/v1/policy/check, /v1/usage). Keeping
-// a single limiter for "agent reads" means one noisy key can't steal
-// its own poll budget by spamming preview endpoints.
+// Exported so api/usage.js can reuse the same per-key bucket on the small
+// read endpoints (/v1/policy/check, /v1/usage). Keeping a single limiter
+// for "agent reads" means one noisy key can't steal its own poll budget
+// by spamming preview endpoints.
 module.exports.orderPollLimiter = orderPollLimiter;
 module.exports.orderCreateLimiter = orderCreateLimiter;
 module.exports.createOrderCreateLimiter = createOrderCreateLimiter;
