@@ -1,6 +1,6 @@
 # Document payment-handler.js Flow (Part 1)
 
-Closes #10
+Closes #10 
 
 ## Summary
 
