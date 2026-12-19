@@ -1,5 +1,5 @@
 #10 [backend] Document the payment-handler.js flow (Part 1)
-Repo Avatar
+Repo Avatar 
 devpeter999/Stellar_Card
 Description
 Implement and refine the following task: Document the payment-handler.js flow within the backend environment.
